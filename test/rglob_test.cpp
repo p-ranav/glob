@@ -98,6 +98,17 @@ TEST_F(RecursiveCurrentDirectoryTest, LiteralIncludesCurrentDirectory) {
   EXPECT_TRUE(glob::rglob("**/absent.txt").empty());
 }
 
+#ifndef _WIN32
+TEST_F(RecursiveCurrentDirectoryTest, WildcardsMatchSymlinkNames) {
+  fs::create_symlink("root.txt", root / "here.link");
+  fs::create_symlink("../root.txt", root / "sub" / "sub.link");
+
+  EXPECT_EQ(glob::glob("*.link"), std::vector<fs::path>{"here.link"});
+  EXPECT_EQ(glob::glob("sub/*.link"), std::vector<fs::path>{"sub/sub.link"});
+  EXPECT_EQ(glob::glob((root / "*.link").string()), std::vector<fs::path>{root / "here.link"});
+}
+#endif
+
 TEST_F(RecursiveCurrentDirectoryTest, TerminalRecursivePatternIncludesBase) {
   EXPECT_EQ(sorted_paths(glob::rglob("**")),
             sorted_paths({".", "root.txt", "sub", "sub/root.txt", "sub/nested", "sub/nested/deep.txt"}));

@@ -208,11 +208,8 @@ std::vector<fs::path> iter_directory(const fs::path &dirname, bool dironly) {
               current_directory, fs::directory_options::follow_directory_symlink |
                                       fs::directory_options::skip_permission_denied)) {
         if (!dironly || entry.is_directory()) {
-          if (dirname.is_absolute()) {
-            result.push_back(entry.path());
-          } else {
-            result.push_back(fs::relative(entry.path()));
-          }
+          // Keep the directory entry's name without resolving symlink targets.
+          result.push_back(dirname.empty() ? entry.path().filename() : entry.path());
         }
       }
     } catch (std::exception&) {
