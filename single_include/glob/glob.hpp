@@ -206,9 +206,17 @@ fs::path expand_tilde(fs::path path) {
 }
 
 static inline 
-bool has_magic(const std::string &pathname) {
-  static const auto magic_check = std::regex("([*?[])");
-  return std::regex_search(pathname, magic_check);
+bool has_extended_prefix([[maybe_unused]] const std::string &pathname) {
+#ifdef _WIN32
+  return pathname.compare(0, 4, R"(\\?\)") == 0;
+#else
+  return false;
+#endif
+}
+
+static inline bool has_magic(const std::string &pathname) {
+  // The question mark in a Windows extended-length path prefix is literal.
+  return pathname.find_first_of("*?[", has_extended_prefix(pathname) ? 4 : 0) != std::string::npos;
 }
 
 static inline 
@@ -261,7 +269,7 @@ std::vector<fs::path> rlistdir(const fs::path &dirname, bool dironly) {
   std::vector<fs::path> result;
   auto names = iter_directory(dirname, dironly);
   for (auto &x : names) {
-    if (!is_hidden(x.string())) {
+    if (!is_hidden(x.filename().string())) {
       result.push_back(x);
       for (auto &y : rlistdir(x, dironly)) {
         result.push_back(y);
@@ -302,7 +310,7 @@ std::vector<fs::path> glob1(const fs::path &dirname, const std::string &pattern,
   // like Python, a pattern that starts with a dot may match hidden names
   const bool pattern_is_hidden = !pattern.empty() && pattern[0] == '.';
   for (auto &n : names) {
-    if (pattern_is_hidden || !is_hidden(n.string())) {
+    if (pattern_is_hidden || !is_hidden(n.filename().string())) {
       filtered_names.push_back(n.filename());
       // if (n.is_relative()) {
       //   // std::cout << "Filtered (Relative): " << n << "\n";
@@ -391,13 +399,20 @@ std::vector<fs::path> glob(const std::string &pathname, bool recursive = false,
     glob_in_dir = glob0;
   }
 
+  const bool extended = has_extended_prefix(pathname);
   for (auto &d : dirs) {
     for (auto &name : glob_in_dir(d, basename.string(), dironly)) {
       fs::path subresult = name;
       if (name.parent_path().empty()) {
         subresult = d / name;
       }
-      result.push_back(subresult.lexically_normal());
+      // Normalizing a verbatim Windows path can drop its prefix and drive root.
+      if (extended) {
+        // glob2 returns "." for the base directory itself.
+        result.push_back(name == "." ? d / "" : subresult);
+      } else {
+        result.push_back(subresult.lexically_normal());
+      }
     }
   }
 
