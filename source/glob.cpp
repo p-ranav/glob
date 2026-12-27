@@ -185,9 +185,17 @@ fs::path expand_tilde(fs::path path) {
   return path;
 }
 
+bool has_extended_prefix([[maybe_unused]] const std::string &pathname) {
+#ifdef _WIN32
+  return pathname.compare(0, 4, R"(\\?\)") == 0;
+#else
+  return false;
+#endif
+}
+
 bool has_magic(const std::string &pathname) {
-  static const auto magic_check = std::regex("([*?[])");
-  return std::regex_search(pathname, magic_check);
+  // The question mark in a Windows extended-length path prefix is literal.
+  return pathname.find_first_of("*?[", has_extended_prefix(pathname) ? 4 : 0) != std::string::npos;
 }
 
 constexpr bool is_hidden(std::string_view pathname) noexcept { return pathname[0] == '.'; }
@@ -338,13 +346,20 @@ std::vector<fs::path> glob(const fs::path &inpath, bool recursive = false,
     }
   }
 
+  const bool extended = has_extended_prefix(pathname);
   for (auto &d : dirs) {
     for (auto &&name : glob_in_dir(d, basename, dironly)) {
       fs::path subresult = name;
       if (name.parent_path().empty()) {
         subresult = d / name;
       }
-      result.push_back(subresult.lexically_normal());
+      // Normalizing a verbatim Windows path can drop its prefix and drive root.
+      if (extended) {
+        // glob2 returns "." for the base directory itself.
+        result.push_back(name == "." ? d / "" : subresult);
+      } else {
+        result.push_back(subresult.lexically_normal());
+      }
     }
   }
 

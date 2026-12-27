@@ -83,6 +83,25 @@ protected:
 };
 } // namespace
 
+#ifdef _WIN32
+TEST_F(RecursiveCurrentDirectoryTest, ExtendedPathPrefixIsLiteral) {
+  if (root.root_name().string().size() != 2) GTEST_SKIP() << "Requires a drive-letter path";
+  const fs::path base(R"(\\?\)" + root.string());
+  const auto nested = base / "sub" / "nested";
+  const std::vector<fs::path> expected{nested / "deep.txt"};
+  ASSERT_TRUE(fs::create_directory(base / ".hidden"));
+  ASSERT_TRUE(std::ofstream(base / ".hidden" / "deep.txt").is_open());
+  ASSERT_TRUE(std::ofstream(nested / ".hidden.txt").is_open());
+
+  EXPECT_EQ(glob::glob(expected.front().string()), expected);
+  EXPECT_EQ(glob::glob(nested.string() + "/*"), expected);
+  EXPECT_EQ(glob::glob((base / "s?b" / "nested" / "deep.txt").string()), expected);
+  EXPECT_EQ(glob::rglob((base / "**" / "deep.txt").string()), expected);
+  EXPECT_EQ(sorted_paths(glob::rglob((base / "**" / "root.txt").string())),
+            sorted_paths({base / "root.txt", base / "sub" / "root.txt"}));
+}
+#endif
+
 TEST_F(RecursiveCurrentDirectoryTest, WildcardIncludesCurrentDirectory) {
   const auto expected = sorted_paths({"root.txt", "sub/root.txt", "sub/nested/deep.txt"});
   EXPECT_EQ(sorted_paths(glob::rglob("**/*.txt")), expected);
