@@ -3,7 +3,6 @@
 #include <filesystem>
 #include <fstream>
 #include <gtest/gtest.h>
-#include <stdlib.h>
 
 #ifdef USE_SINGLE_HEADER
 #include "glob/glob.hpp"
@@ -14,11 +13,13 @@
 namespace fs = std::filesystem;
 
 fs::path mkdir_temp() {
-  std::srand(std::time(nullptr));
-  fs::path temp_dir = fs::temp_directory_path() / ("rglob_test_" + std::to_string(std::rand()));
-
-  fs::create_directories(temp_dir);
-  return temp_dir;
+  const auto base = fs::temp_directory_path();
+  auto id = std::chrono::steady_clock::now().time_since_epoch().count();
+  for (;;) {
+    auto dir = base / ("rglob_test_" + std::to_string(id++));
+    if (fs::create_directory(dir))
+      return dir;
+  }
 }
 
 // regression test to avoid matching an non existing file
@@ -45,7 +46,8 @@ TEST(rglobTest, Issue3) {
   std::cout << "Pattern: " << pattern << std::endl;
 
   auto matches = glob::rglob(pattern);
-  EXPECT_EQ(matches.size(), 3);
+  fs::remove_all(temp_dir);
+  ASSERT_EQ(matches.size(), 3);
   EXPECT_EQ(matches[0].string(), (temp_dir / "file.txt").string());
   EXPECT_EQ(matches[1].string(), (sub1 / "file.txt").string());
   EXPECT_EQ(matches[2].string(), (sub2 / "file.txt").string());
