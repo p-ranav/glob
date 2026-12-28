@@ -286,7 +286,8 @@ std::vector<fs::path> glob0(const fs::path &dirname, const fs::path &basename,
   // std::cout << "In glob0\n";
 
   // 'q*x/' should match only directories.
-  if ((basename.empty() && fs::is_directory(dirname)) || (!basename.empty() && fs::exists(dirname / basename))) {
+  if ((basename.empty() && fs::is_directory(dirname)) ||
+      (!basename.empty() && fs::exists(fs::symlink_status(dirname / basename)))) {
     return {basename};
   }
   return {};
@@ -311,7 +312,8 @@ std::vector<fs::path> glob(const fs::path &inpath, bool recursive = false,
     assert(!dironly);
 
     // Patterns ending with a slash should match only directories
-    if ((!basename.empty() && fs::exists(path)) || (basename.empty() && fs::is_directory(dirname))) {
+    if ((!basename.empty() && fs::exists(fs::symlink_status(path))) ||
+        (basename.empty() && fs::is_directory(dirname))) {
       result.push_back(path);
     }
     return result;

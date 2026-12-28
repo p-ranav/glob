@@ -327,7 +327,7 @@ std::vector<fs::path> glob0(const fs::path &dirname, const fs::path &basename,
       result = {basename};
     }
   } else {
-    if (fs::exists(dirname / basename)) {
+    if (fs::exists(fs::symlink_status(dirname / basename))) {
       result = {basename};
     }
   }
@@ -352,7 +352,7 @@ std::vector<fs::path> glob(const std::string &pathname, bool recursive = false,
   if (!has_magic(pathname)) {
     assert(!dironly);
     if (!basename.empty()) {
-      if (fs::exists(path)) {
+      if (fs::exists(fs::symlink_status(path))) {
         result.push_back(path);
       }
     } else {
