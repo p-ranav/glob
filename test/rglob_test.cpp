@@ -107,6 +107,23 @@ TEST_F(RecursiveCurrentDirectoryTest, TerminalRecursivePatternIncludesBase) {
   EXPECT_TRUE(glob::rglob("missing/**").empty());
 }
 
+TEST(globTest, MatchPath) {
+  const fs::path name = "src/file.cpp";
+  EXPECT_TRUE(glob::match(name, "src/f?le.[ch]pp"));
+  EXPECT_FALSE(glob::match(name, "file.cpp"));
+  EXPECT_TRUE(glob::match(name.filename(), "file.cpp"));
+  EXPECT_TRUE(glob::match(name, "*.cpp"));
+  EXPECT_TRUE(glob::match(".hidden", "*"));
+}
+
+TEST(globTest, MatchAnyPattern) {
+  const std::vector<std::string> patterns{"*.h", "*.cpp"};
+  EXPECT_TRUE(glob::match("file.cpp", patterns));
+  EXPECT_FALSE(glob::match("file.txt", patterns));
+  EXPECT_TRUE(glob::match("file.h", {"*.h", "*.cpp"}));
+  EXPECT_FALSE(glob::match("file.cpp", {}));
+}
+
 // hidden names are skipped unless the pattern itself starts with a dot, like Python
 TEST(globTest, HiddenFiles) {
   auto root = fs::temp_directory_path() /

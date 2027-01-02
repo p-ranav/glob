@@ -45,4 +45,13 @@ std::vector<fs::path> glob(const std::initializer_list<std::string> &pathnames);
 /// Initializer list overload for convenience
 std::vector<fs::path> rglob(const std::initializer_list<std::string> &pathnames);
 
+/// Match the entire path string without accessing the filesystem.
+/// Wildcards can match separators and leading dots. Use name.filename()
+/// to match only the last component.
+bool match(const fs::path &name, const std::string &pattern);
+
+/// Return true if any pattern matches. An empty list never matches.
+bool match(const fs::path &name, const std::vector<std::string> &patterns);
+bool match(const fs::path &name, const std::initializer_list<std::string> &patterns);
+
 } // namespace glob
