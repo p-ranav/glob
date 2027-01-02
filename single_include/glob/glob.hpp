@@ -450,4 +450,24 @@ rglob(const std::initializer_list<std::string> &pathnames) {
   return rglob(std::vector<std::string>(pathnames));
 }
 
+/// Match the entire path string without accessing the filesystem.
+/// Wildcards can match separators and leading dots. Use name.filename()
+/// to match only the last component.
+static inline bool match(const fs::path &name, const std::string &pattern) {
+  return fnmatch(name, pattern);
+}
+
+static inline bool match(const fs::path &name, const std::vector<std::string> &patterns) {
+  for (const auto &pattern : patterns) {
+    if (match(name, pattern)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+static inline bool match(const fs::path &name, const std::initializer_list<std::string> &patterns) {
+  return match(name, std::vector<std::string>(patterns));
+}
+
 } // namespace glob

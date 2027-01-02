@@ -389,4 +389,21 @@ rglob(const std::initializer_list<std::string> &pathnames) {
   return rglob(std::vector<std::string>(pathnames));
 }
 
+bool match(const fs::path &name, const std::string &pattern) {
+  return fnmatch(name.string(), compile_pattern(pattern));
+}
+
+bool match(const fs::path &name, const std::vector<std::string> &patterns) {
+  for (const auto &pattern : patterns) {
+    if (match(name, pattern)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool match(const fs::path &name, const std::initializer_list<std::string> &patterns) {
+  return match(name, std::vector<std::string>(patterns));
+}
+
 } // namespace glob
